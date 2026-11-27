@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Explain It · Arcade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lib/theme.css?v=1795812741">
+<style>
+/* Loud and bright: a speech-bubble card on a violet stage, the active team's colour as the light */
+:root { --table-1: #3b2a63; --table-2: #160f29; --red: #ff5c5c; --blue: #4d8dff; --green: #2fc27a; --yellow: #ffc83d; }
+body { transition: background .5s ease; }
+body[data-team="red"] { background: radial-gradient(120% 60% at 50% 0%, #6a2a3c, #160f29 72%) fixed; }
+body[data-team="blue"] { background: radial-gradient(120% 60% at 50% 0%, #253b74, #160f29 72%) fixed; }
+body[data-team="green"] { background: radial-gradient(120% 60% at 50% 0%, #1f5a45, #160f29 72%) fixed; }
+body[data-team="yellow"] { background: radial-gradient(120% 60% at 50% 0%, #6a5420, #160f29 72%) fixed; }
+
+#score { display: grid; gap: 8px; margin: 4px 0 2px; }
+.tm { padding: 10px 12px; border-radius: 16px; background: rgba(255,255,255,.06); }
+.tm .tn { font: 800 15px var(--display); }
+.tm.red .tn { color: var(--red); } .tm.blue .tn { color: var(--blue); } .tm.green .tn { color: var(--green); } .tm.yellow .tn { color: var(--yellow); }
+.tm .big { margin: 2px 0 0; font-size: 30px; }
+.tm.now { box-shadow: inset 0 0 0 2.5px currentColor; }
+.tm.now.red { color: var(--red); } .tm.now.blue { color: var(--blue); } .tm.now.green { color: var(--green); } .tm.now.yellow { color: var(--yellow); }
+.tm.now .big { color: var(--chalk); }
+.tm.won { background: rgba(255,182,72,.18); box-shadow: inset 0 0 0 2.5px var(--lamp); }
+#targetNote { font-size: 14px; color: rgba(238,241,247,.65); margin: 4px 2px 0; }
+
+.timer { position: relative; height: 10px; margin: 14px 0 4px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; }
+#bar { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--mint); border-radius: 999px; transition: width .5s linear; }
+.row2 { display: flex; justify-content: space-between; align-items: baseline; }
+#clock { font: 800 34px/1 var(--display); font-variant-numeric: tabular-nums; }
+#clock.low { color: var(--coral); }
+#turnCount { font-size: 14px; color: rgba(238,241,247,.7); }
+
+/* The word sits in a speech bubble */
+#card { position: relative; margin: 16px 0 10px; padding: 22px 16px; border-radius: 26px; background: #fff7e6; color: #241a3d; text-align: center; box-shadow: 0 20px 34px -20px rgba(0,0,0,.9); }
+#card::after { content: ''; position: absolute; left: 36px; bottom: -14px; border: 14px solid transparent; border-top-color: #fff7e6; border-bottom: 0; }
+.word { font: 800 clamp(34px, 11vw, 54px)/1.05 var(--display); letter-spacing: -.02em; word-break: break-word; animation: pop .18s ease-out; }
+@keyframes pop { from { transform: scale(.9); opacity: .4; } }
+.word.watch { color: #6b4bd1; }
+.word.hidden { color: #c9bfae; }
+#card .muted { color: #6f6556; }
+.hint { font-size: 16px; }
+.list { display: grid; gap: 6px; text-align: left; }
+.ri { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border-radius: 12px; font: 700 17px var(--body); text-align: left; box-shadow: none; }
+.ri span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 15px; }
+.ri.ok { background: #dff7ea; color: #13462d; } .ri.ok span { background: var(--green); }
+.ri.skip { background: #f4e8e8; color: #6b2a2a; text-decoration: line-through; } .ri.skip span { background: var(--red); }
+.pts { margin-top: 10px; font-size: 17px; }
+#msg { text-align: center; font-weight: 700; margin: 8px 0; }
+
+.dock { display: flex; gap: 8px; } .dock button { flex: 1; margin: 0; font-size: 20px; padding: 18px; }
+.dock .gotb { background: var(--mint); color: #00301c; box-shadow: 0 6px 18px -8px rgba(61,220,151,.9); }
+#teams { display: grid; gap: 8px; }
+.col { padding: 10px; border-radius: 14px; background: rgba(255,255,255,.05); font-size: 15px; }
+.col .tn { font: 800 15px var(--display); margin-bottom: 4px; }
+.col.red .tn { color: var(--red); } .col.blue .tn { color: var(--blue); } .col.green .tn { color: var(--green); } .col.yellow .tn { color: var(--yellow); }
+.mem { padding: 2px 0; }
+.col button { margin: 8px 0 0; }
+#problem { margin: 8px 0; font-size: 15px; color: rgba(238,241,247,.8); }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="back" href="../../" aria-label="Back to the arcade">‹</a><h1>Explain It</h1></header>
+<div id="err"></div>
+
+<div id="join" class="screen on">
+  <div class="intro"><p>Explain as many words as you can before the time runs out, without saying the word itself. Your team shouts out guesses. Teams take turns, and the first to the target score wins.</p></div>
+  <label for="name">Your name</label>
+  <input id="name" maxlength="20" placeholder="Name (optional)">
+  <button class="wide" onclick="hostGame()">Host a game</button>
+  <div class="or">or join one</div>
+  <input id="pinIn" placeholder="Paste the join link or code" aria-label="Join link or code">
+  <div id="joinHint" class="muted"></div>
+  <button class="wide ghost" onclick="joinGame()">Join</button>
+  <p class="muted">Easiest: scan the QR code on the host's phone. 4 or more players, in teams of at least two.</p>
+</div>
+
+<div id="lobby" class="screen">
+  <div class="ticket">
+    <div>Scan to join</div>
+    <div id="qr" class="qr"></div>
+    <div id="joinLink" class="link"></div>
+    <button class="ghost small" id="copyBtn" onclick="copyLink()">Copy link</button>
+    <div class="pinline">Game PIN<div class="pin" id="pinShow"></div></div>
+  </div>
+  <div id="roster" class="row"></div>
+  <div class="opts">
+    <div><label for="teamCount">Teams</label><select id="teamCount"><option value="2">2 teams</option><option value="3">3 teams</option><option value="4">4 teams</option></select></div>
+    <div><label for="lang">Words</label><select id="lang"><option value="en">English</option><option value="no">Norwegian</option></select></div>
+    <div><label for="seconds">Time per turn</label><select id="seconds"><option value="45">45 seconds</option><option value="60" selected>60 seconds</option><option value="90">90 seconds</option><option value="120">2 minutes</option></select></div>
+    <div><label for="target">Play to</label><select id="target"><option value="20">20 points</option><option value="30" selected>30 points</option><option value="50">50 points</option></select></div>
+  </div>
+  <label><input type="checkbox" id="penalty" checked> Skipping a word costs 1 point</label>
+  <div id="lobbyErr" class="err"></div>
+  <div class="dock">
+    <button class="ghost" onclick="cancelGame()">Cancel</button>
+    <button onclick="startGame()">Choose teams</button>
+  </div>
+</div>
+
+<div id="waiting" class="screen">
+  <div class="panel" style="text-align:center">
+    <div class="muted">Game PIN</div>
+    <div class="pin" id="pinWait"></div>
+    <div id="roster2" class="row"></div>
+  </div>
+  <button class="wide ghost" onclick="exitGame()">Leave lobby</button>
+</div>
+
+<div id="game" class="screen">
+  <div id="score"></div>
+  <div id="targetNote"></div>
+  <div class="timer"><div id="bar"></div></div>
+  <div class="row2"><span id="clock"></span><span id="turnCount"></span></div>
+  <div id="card" style="display:none"></div>
+  <div id="msg"></div>
+  <div class="dock" id="dock"></div>
+  <div id="setup" class="panel" style="display:none">
+    <div class="opts">
+      <div><label for="teamCount2">Teams</label><select id="teamCount2" onchange="changeTeams()"><option value="2">2 teams</option><option value="3">3 teams</option><option value="4">4 teams</option></select></div>
+      <div><label for="lang2">Words</label><select id="lang2"><option value="en">English</option><option value="no">Norwegian</option></select></div>
+      <div><label for="seconds2">Time per turn</label><select id="seconds2"><option value="45">45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="120">2 minutes</option></select></div>
+      <div><label for="target2">Play to</label><select id="target2"><option value="20">20 points</option><option value="30">30 points</option><option value="50">50 points</option></select></div>
+    </div>
+    <label><input type="checkbox" id="penalty2"> Skipping a word costs 1 point</label>
+    <button class="wide" id="beginBtn" onclick="beginGame()">Start game</button>
+  </div>
+  <div id="problem"></div>
+  <div class="label">Teams</div>
+  <div id="teams"></div>
+  <button class="ghost small" id="inviteBtn" onclick="toggleInvite()" style="display:none">Invite more players</button>
+  <div id="inviteBox" style="display:none">
+    <div class="ticket">
+      <div>New players join the smallest team</div>
+      <div id="qr2" class="qr"></div>
+      <div id="joinLink2" class="link"></div>
+      <button class="ghost small" id="copyBtn2" onclick="copyLink()">Copy link</button>
+    </div>
+  </div>
+  <div id="log" class="log"></div>
+  <button class="ghost small" id="leaveBtn" onclick="leaveOrCancel()">Leave game</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script type="module" src="main.js?v=1795812741"></script>
+</body>
+</html>
