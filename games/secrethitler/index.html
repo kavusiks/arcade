@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../lib/theme.css?v=1795835754">
+<link rel="stylesheet" href="../../lib/theme.css?v=1795835986">
 <style>
 /* A parliament at night: navy chamber, parchment boards, blue and red policies */
 :root { --table-1: #2a2f4a; --table-2: #12141f; --lib: #4a8fe0; --fas: #e0533f; --parch: #efe6d2; }
@@ -82,6 +82,7 @@
 .credit a { color: rgba(238,241,247,.8); }
 .dock { display: flex; gap: 8px; } .dock button { flex: 1; margin: 0; }
 </style>
+<script>if (/^#join=/.test(location.hash)) document.documentElement.classList.add('joining');</script>
 </head>
 <body>
 <header class="topbar"><a class="back" href="../../" aria-label="Back to the arcade">‹</a><h1>Secret Hitler</h1></header>
@@ -91,12 +92,12 @@
   <div class="intro"><p>Liberals and Fascists fight over the government. Nobody knows who is on which side, and one of the Fascists is secretly Hitler. Elect governments, pass policies, and work out who to trust.</p></div>
   <label for="name">Your name</label>
   <input id="name" maxlength="20" placeholder="Name (optional)">
-  <button class="wide" onclick="hostGame()">Host a game</button>
-  <div class="or">or join one</div>
-  <input id="pinIn" placeholder="Paste the join link or code" aria-label="Join link or code">
+  <button class="wide host-opt" onclick="hostGame()">Host a game</button>
+  <div class="or host-opt">or join one</div>
+  <input id="pinIn" class="host-opt" placeholder="Paste the join link or code" aria-label="Join link or code">
   <div id="joinHint" class="muted"></div>
-  <button class="wide ghost" onclick="joinGame()">Join</button>
-  <p class="muted">Easiest: scan the QR code on the host's phone. 5–10 players in the same room.</p>
+  <button class="wide ghost" id="joinBtn" onclick="joinGame()">Join</button>
+  <p class="muted host-opt">Easiest: scan the QR code on the host's phone. 5–10 players in the same room.</p>
   <p class="credit">Based on <a href="https://www.secrethitler.com" rel="noopener">Secret Hitler</a> by Goat, Wolf, &amp; Cabbage, licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="noopener">CC BY-NC-SA 4.0</a>. This free, non-commercial version is shared under the same licence; its texts and graphics are original.</p>
 </div>
 
@@ -157,6 +158,6 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script type="module" src="main.js?v=1795835754"></script>
+<script type="module" src="main.js?v=1795835986"></script>
 </body>
 </html>

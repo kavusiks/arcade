@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../lib/theme.css?v=1795835754">
+<link rel="stylesheet" href="../../lib/theme.css?v=1795835986">
 <style>
 /* Banker's green and gold */
 :root { --table-1: #1c5a47; --table-2: #0a241c; --gold: #f2c14e; }
@@ -54,6 +54,7 @@
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tp{display:block;font-size:13px}.tp input{width:auto;margin-right:4px}
 </style>
+<script>if (/^#join=/.test(location.hash)) document.documentElement.classList.add('joining');</script>
 </head>
 <body>
 <header class="topbar"><a class="back" href="../../" aria-label="Back to the arcade">‹</a><h1>Investor</h1></header>
@@ -63,12 +64,12 @@
   <div class="intro"><p>Roll, move around the board, buy streets, stations and utilities, collect rent, build houses and hotels, and trade. Run out of money and you're bankrupt. The last investor standing wins.</p></div>
   <label for="name">Your name</label>
   <input id="name" maxlength="20" placeholder="Name (optional)">
-  <button class="wide" onclick="hostGame()">Host a game</button>
-  <div class="or">or join one</div>
-  <input id="pinIn" placeholder="Paste the join link or code" aria-label="Join link or code">
+  <button class="wide host-opt" onclick="hostGame()">Host a game</button>
+  <div class="or host-opt">or join one</div>
+  <input id="pinIn" class="host-opt" placeholder="Paste the join link or code" aria-label="Join link or code">
   <div id="joinHint" class="muted"></div>
-  <button class="wide ghost" onclick="joinGame()">Join</button>
-  <p class="muted">Easiest: scan the QR code on the host's phone. 2–6 players.</p>
+  <button class="wide ghost" id="joinBtn" onclick="joinGame()">Join</button>
+  <p class="muted host-opt">Easiest: scan the QR code on the host's phone. 2–6 players.</p>
 </div>
 
 <div id="lobby" class="screen">
@@ -127,6 +128,6 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script type="module" src="main.js?v=1795835754"></script>
+<script type="module" src="main.js?v=1795835986"></script>
 </body>
 </html>

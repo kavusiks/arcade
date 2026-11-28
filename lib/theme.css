@@ -150,3 +150,6 @@ tr.me td { font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Opened from a join link or QR code: hide hosting and the code box */
+.joining .host-opt { display: none; }

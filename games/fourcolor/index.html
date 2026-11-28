@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../lib/theme.css?v=1795835754">
+<link rel="stylesheet" href="../../lib/theme.css?v=1795835986">
 <style>
 /* Glossy graphite table that glows in the current colour */
 :root { --table-1: #34365a; --table-2: #15162a; --r: #ef3b4a; --y: #ffc23d; --g: #22b573; --b: #2f80ed; --now: var(--r); }
@@ -59,6 +59,7 @@
 #wildPick .sw { width: 58px; height: 58px; padding: 0; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(255,255,255,.85); }
 .dock { display: flex; gap: 8px; } .dock button { flex: 1; margin: 0; }
 </style>
+<script>if (/^#join=/.test(location.hash)) document.documentElement.classList.add('joining');</script>
 </head>
 <body>
 <header class="topbar"><a class="back" href="../../" aria-label="Back to the arcade">‹</a><h1>4Color</h1></header>
@@ -68,12 +69,12 @@
   <div class="intro"><p>Match the top card by colour or number. Action cards skip, reverse and make others draw. Empty your hand first to win the round.</p></div>
   <label for="name">Your name</label>
   <input id="name" maxlength="20" placeholder="Name (optional)">
-  <button class="wide" onclick="hostGame()">Host a game</button>
-  <div class="or">or join one</div>
-  <input id="pinIn" placeholder="Paste the join link or code" aria-label="Join link or code">
+  <button class="wide host-opt" onclick="hostGame()">Host a game</button>
+  <div class="or host-opt">or join one</div>
+  <input id="pinIn" class="host-opt" placeholder="Paste the join link or code" aria-label="Join link or code">
   <div id="joinHint" class="muted"></div>
-  <button class="wide ghost" onclick="joinGame()">Join</button>
-  <p class="muted">Easiest: scan the QR code on the host's phone. 2–6 players. Press "Last card!" when you're down to one, or others can catch you for 2 extra cards.</p>
+  <button class="wide ghost" id="joinBtn" onclick="joinGame()">Join</button>
+  <p class="muted host-opt">Easiest: scan the QR code on the host's phone. 2–6 players. Press "Last card!" when you're down to one, or others can catch you for 2 extra cards.</p>
 </div>
 
 <div id="lobby" class="screen">
@@ -144,6 +145,6 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script type="module" src="main.js?v=1795835754"></script>
+<script type="module" src="main.js?v=1795835986"></script>
 </body>
 </html>

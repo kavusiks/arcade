@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../lib/theme.css?v=1795835754">
+<link rel="stylesheet" href="../../lib/theme.css?v=1795835986">
 <style>
 /* Green felt under a lamp */
 :root { --table-1: #1d7a5b; --table-2: #0a3326; }
@@ -45,6 +45,7 @@ body { background: radial-gradient(110% 60% at 50% 18%, #1f8a66, #0f4a37 55%, #0
 .dock { display: flex; gap: 8px; }
 .dock button { flex: 1; margin: 0; }
 </style>
+<script>if (/^#join=/.test(location.hash)) document.documentElement.classList.add('joining');</script>
 </head>
 <body>
 <header class="topbar"><a class="back" href="../../" aria-label="Back to the arcade">‹</a><h1>Scum</h1></header>
@@ -54,12 +55,12 @@ body { background: radial-gradient(110% 60% at 50% 18%, #1f8a66, #0f4a37 55%, #0
   <div class="intro"><p>Play the cards on the table with a higher set of the same size. First out becomes President, last becomes Scum.</p></div>
   <label for="name">Your name</label>
   <input id="name" maxlength="20" placeholder="Name (optional)">
-  <button class="wide" onclick="hostGame()">Host a game</button>
-  <div class="or">or join one</div>
-  <input id="pinIn" placeholder="Paste the join link or code" aria-label="Join link or code">
+  <button class="wide host-opt" onclick="hostGame()">Host a game</button>
+  <div class="or host-opt">or join one</div>
+  <input id="pinIn" class="host-opt" placeholder="Paste the join link or code" aria-label="Join link or code">
   <div id="joinHint" class="muted"></div>
-  <button class="wide ghost" onclick="joinGame()">Join</button>
-  <p class="muted">Easiest: scan the QR code on the host's phone. Up to 4 players; bots fill empty seats.</p>
+  <button class="wide ghost" id="joinBtn" onclick="joinGame()">Join</button>
+  <p class="muted host-opt">Easiest: scan the QR code on the host's phone. Up to 4 players; bots fill empty seats.</p>
 </div>
 
 <div id="lobby" class="screen">
@@ -113,6 +114,6 @@ body { background: radial-gradient(110% 60% at 50% 18%, #1f8a66, #0f4a37 55%, #0
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script type="module" src="main.js?v=1795835754"></script>
+<script type="module" src="main.js?v=1795835986"></script>
 </body>
 </html>

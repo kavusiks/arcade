@@ -1,12 +1,12 @@
 // Explain It UI and networking. The host runs the engine; players send actions and render what the host sends.
 // Sessions are kept in sessionStorage so a refresh rejoins the same game in the same tab.
-import { createGame, newGame, setOptions, setTeam, act, tick, leave, addPlayer, view, secretFor, TEAM_COLORS, TEAM_NAMES, SECONDS, TARGETS, MIN_PLAYERS, MAX_PLAYERS } from './engine.js?v=1795835754';
+import { createGame, newGame, setOptions, setTeam, act, tick, leave, addPlayer, view, secretFor, TEAM_COLORS, TEAM_NAMES, SECONDS, TARGETS, MIN_PLAYERS, MAX_PLAYERS } from './engine.js?v=1795835986';
 
 const $ = id => document.getElementById(id);
 let libs = null;
 function showErr(t) { $('err').textContent = t || ''; }
 // Load networking separately so the buttons still work (and show errors) if it fails.
-import('../../lib/lobby.js?v=1795835754')
+import('../../lib/lobby.js?v=1795835986')
   .then(m => { libs = m; if (!joinFromHash()) resume(); })
   .catch(e => showErr('Networking failed to load: ' + e.message + '. Check your connection and reload.'));
 
@@ -84,15 +84,23 @@ function joinGame(code) {
 }
 
 // Opened from a join link or QR code: fill in the code, then remove the secret from the address bar.
+// Someone who came from a join link or QR code only sees the name box and the Join button.
+function setJoining(on) {
+  document.documentElement?.classList.toggle('joining', on);
+  $('joinBtn')?.classList.toggle('ghost', !on);
+}
+
 function joinFromHash() {
   const m = location.hash.match(/^#join=(\d{4}-[A-Za-z0-9]{22})$/);
+  setJoining(false);
   if (!m) return false;
   history.replaceState(null, '', location.pathname + location.search);
   const s = loadSession();
   if (s && s.pin + '-' + s.secret === m[1]) return false; // same game as this tab's session: just resume
   if (s && s.role === 'host') return false;                // never kick a host out of their own game
   $('pinIn').value = m[1];                                  // pre-fill; the player adds a name and presses Join
-  $('joinHint').textContent = 'Game code filled in. Type your name and press Join.';
+  setJoining(true);
+  $('joinHint').textContent = 'You are joining game ' + m[1].slice(0, 4) + '. Type your name and press Join.';
   $('name').focus();
   return true;
 }
@@ -128,6 +136,7 @@ function exitGame() {
 function leaveOrCancel() { isHost ? cancelGame() : exitGame(); }
 
 function reset(message) {
+  setJoining(false);
   clearSession();
   try { if (lobby) lobby.leave(); } catch (e) {}
   lobby = null; secret = ''; G = null; V = null; hostId = null; hostAway = false; seat = -1; mySecret = null;

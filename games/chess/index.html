@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../lib/theme.css?v=1795835754">
+<link rel="stylesheet" href="../../lib/theme.css?v=1795835986">
 <style>
 /* Slate and stone board, ivory and ink pieces, amber marks for the last move */
 :root { --table-1: #2d3548; --table-2: #10131d; --lt: #ddd5c4; --dk: #7b879b; }
@@ -50,6 +50,7 @@
 #waitNext { text-align: center; }
 .dock { display: flex; gap: 8px; } .dock button { flex: 1; margin: 0; }
 </style>
+<script>if (/^#join=/.test(location.hash)) document.documentElement.classList.add('joining');</script>
 </head>
 <body>
 <header class="topbar"><a class="back" href="../../" aria-label="Back to the arcade">‹</a><h1>Chess</h1></header>
@@ -59,12 +60,12 @@
   <div class="intro"><p>Classic chess for two phones, or against a bot. Tap a piece, then tap where it should go. All the rules are in: castling, en passant, promotion, check, checkmate and draws. Colours swap each game, and the score is kept.</p></div>
   <label for="name">Your name</label>
   <input id="name" maxlength="20" placeholder="Name (optional)">
-  <button class="wide" onclick="hostGame()">Host a game</button>
-  <div class="or">or join one</div>
-  <input id="pinIn" placeholder="Paste the join link or code" aria-label="Join link or code">
+  <button class="wide host-opt" onclick="hostGame()">Host a game</button>
+  <div class="or host-opt">or join one</div>
+  <input id="pinIn" class="host-opt" placeholder="Paste the join link or code" aria-label="Join link or code">
   <div id="joinHint" class="muted"></div>
-  <button class="wide ghost" onclick="joinGame()">Join</button>
-  <p class="muted">Easiest: scan the QR code on the host's phone. No friend around? Host and play against a bot.</p>
+  <button class="wide ghost" id="joinBtn" onclick="joinGame()">Join</button>
+  <p class="muted host-opt">Easiest: scan the QR code on the host's phone. No friend around? Host and play against a bot.</p>
 </div>
 <div id="lobby" class="screen">
   <div class="ticket">
@@ -117,6 +118,6 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script type="module" src="main.js?v=1795835754"></script>
+<script type="module" src="main.js?v=1795835986"></script>
 </body>
 </html>
