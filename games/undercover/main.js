@@ -1,14 +1,14 @@
 // Undercover UI and networking. The host runs the engine; players send actions and render what the host sends.
 // Sessions are kept in sessionStorage so a refresh rejoins the same game in the same tab.
-import { createGame, newRound, act, tick, leave, addPlayer, view, secretFor, activeSeats, MIN_PLAYERS, MAX_PLAYERS, DURATIONS } from './engine.js?v=1795037834';
-import { pictureSVG } from './pictures.js?v=1795037834';
-import { LOCATIONS } from './locations.js?v=1795037834';
+import { createGame, newRound, act, tick, leave, addPlayer, view, secretFor, activeSeats, MIN_PLAYERS, MAX_PLAYERS, DURATIONS } from './engine.js?v=1795832829';
+import { pictureSVG } from './pictures.js?v=1795832829';
+import { LOCATIONS } from './locations.js?v=1795832829';
 
 const $ = id => document.getElementById(id);
 let libs = null;
 function showErr(t) { $('err').textContent = t || ''; }
 // Load networking separately so the buttons still work (and show errors) if it fails.
-import('../../lib/lobby.js?v=1795037834')
+import('../../lib/lobby.js?v=1795832829')
   .then(m => { libs = m; if (!joinFromHash()) resume(); })
   .catch(e => showErr('Networking failed to load: ' + e.message + '. Check your connection and reload.'));
 
@@ -428,7 +428,7 @@ function renderWaiting() {
 }
 
 // Round avatar with an initial, a badge and a short status line.
-const SEAT_COLORS = ['#ff7a59', '#4f8cff', '#c77dff', '#ffb648', '#36c2d6', '#ff5c7a', '#9ccc65', '#f06292'];
+const SEAT_COLORS = ['#ff7a59', '#4f8cff', '#c77dff', '#ffb648', '#36c2d6', '#ff5c7a', '#9ccc65', '#f06292', '#4db6ac', '#d4a373'];
 function avatar(name, i, { now = false, gone = false, badge = '', tag = '' } = {}) {
   const initial = esc((String(name).trim()[0] || '?').toUpperCase());
   return `<div class="av${now ? ' now' : ''}${gone ? ' gone' : ''}"><div class="face" style="--c:${SEAT_COLORS[i % SEAT_COLORS.length]}">${initial}` +

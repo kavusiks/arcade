@@ -11,7 +11,7 @@
 //          spy wins → +2 (time ran out or an innocent was convicted), +4 for guessing the location.
 import { LOCATIONS } from './locations.js?v=1795029977';
 
-export const MIN_PLAYERS = 3, MAX_PLAYERS = 8;
+export const MIN_PLAYERS = 3, MAX_PLAYERS = 10;
 export const DURATIONS = [5, 8, 10]; // minutes
 
 function log(G, msg) {
