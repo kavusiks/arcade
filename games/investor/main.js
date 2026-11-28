@@ -1,13 +1,13 @@
 // Investor UI and networking. The host runs the engine; players send actions and render what the host sends.
 // Sessions are kept in sessionStorage so a refresh rejoins the same game in the same tab.
-import { createGame, act, botMove, view, endGame, canDo, tradeable, rentFor, MAX_SEATS, TOKEN_COLORS } from './engine.js?v=1795834696';
-import { BOARD, GROUPS, JAIL_FINE, isOwnable } from './board.js?v=1795834696';
+import { createGame, act, botMove, view, endGame, canDo, tradeable, rentFor, MAX_SEATS, TOKEN_COLORS } from './engine.js?v=1795835754';
+import { BOARD, GROUPS, JAIL_FINE, isOwnable } from './board.js?v=1795835754';
 
 const $ = id => document.getElementById(id);
 let libs = null;
 function showErr(t) { $('err').textContent = t || ''; }
 // Load networking separately so the buttons still work (and show errors) if it fails.
-import('../../lib/lobby.js?v=1795834696')
+import('../../lib/lobby.js?v=1795835754')
   .then(m => { libs = m; if (!joinFromHash()) resume(); })
   .catch(e => showErr('Networking failed to load: ' + e.message + '. Check your connection and reload.'));
 
@@ -58,6 +58,7 @@ function openRoom() {
   lobby.on('message', onMessage);
   lobby.on('join', onPeerInfo);
   lobby.on('leave', onPeerLeave);
+  lobby.on('status', () => { if (!isHost && !hostId) render(); });
 }
 
 // ---------- entering and leaving ----------
@@ -407,7 +408,7 @@ function renderWaiting() {
   $('roster2').innerHTML = hostId
     ? (lobbyNames.length ? '<b>In the lobby:</b> ' + lobbyNames.map(esc).join(', ') + '.<br>Waiting for the host to start…' : 'Connected. Waiting for the host…')
     : hostAway ? 'The host disconnected. Waiting for them to come back…'
-    : 'Searching for the host… this can take up to 30 seconds.';
+    : (lobby && lobby.searchHint ? lobby.searchHint() : 'Searching for the host… this can take up to 30 seconds.');
 }
 
 // Board position → grid cell (11×11, Start in the bottom-right corner, moving clockwise from the player's view).
