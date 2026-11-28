@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../lib/theme.css?v=1795835986">
+<link rel="stylesheet" href="../../lib/theme.css?v=1795892266">
 <style>
 /* Noir: plum night with brass */
 :root { --table-1: #3a2348; --table-2: #150c1d; --brass: #d9a45b; --paper: #f1e3c6; }
@@ -73,7 +73,7 @@
   <input id="pinIn" class="host-opt" placeholder="Paste the join link or code" aria-label="Join link or code">
   <div id="joinHint" class="muted"></div>
   <button class="wide ghost" id="joinBtn" onclick="joinGame()">Join</button>
-  <p class="muted host-opt">Easiest: scan the QR code on the host's phone. 3–10 players, all in the same room.</p>
+  <p class="muted host-opt">Easiest: scan the QR code on the host's phone. 3–12 players, all in the same room. With 11 or 12 there are 2 spies.</p>
 </div>
 
 <div id="lobby" class="screen">
@@ -121,7 +121,7 @@
   </div>
 
   <div id="accuseBox" class="panel action" style="display:none">
-    <div>Think you know the spy? You can accuse once per round, and everyone else must agree.</div>
+    <div>Think you know a spy? You can accuse once per round, and everyone else must agree.</div>
     <select id="accuseSel" aria-label="Who do you accuse?"></select>
     <button class="wide" onclick="accuse('accuseSel')">Accuse</button>
   </div>
@@ -165,6 +165,6 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script type="module" src="main.js?v=1795835986"></script>
+<script type="module" src="main.js?v=1795892266"></script>
 </body>
 </html>

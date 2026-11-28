@@ -1,14 +1,14 @@
 // Undercover UI and networking. The host runs the engine; players send actions and render what the host sends.
 // Sessions are kept in sessionStorage so a refresh rejoins the same game in the same tab.
-import { createGame, newRound, act, tick, leave, addPlayer, view, secretFor, activeSeats, MIN_PLAYERS, MAX_PLAYERS, DURATIONS } from './engine.js?v=1795835986';
-import { pictureSVG } from './pictures.js?v=1795835986';
-import { LOCATIONS } from './locations.js?v=1795835986';
+import { createGame, newRound, act, tick, leave, addPlayer, view, secretFor, activeSeats, MIN_PLAYERS, MAX_PLAYERS, DURATIONS } from './engine.js?v=1795892266';
+import { pictureSVG } from './pictures.js?v=1795892266';
+import { LOCATIONS } from './locations.js?v=1795892266';
 
 const $ = id => document.getElementById(id);
 let libs = null;
 function showErr(t) { $('err').textContent = t || ''; }
 // Load networking separately so the buttons still work (and show errors) if it fails.
-import('../../lib/lobby.js?v=1795835986')
+import('../../lib/lobby.js?v=1795892266')
   .then(m => { libs = m; if (!joinFromHash()) resume(); })
   .catch(e => showErr('Networking failed to load: ' + e.message + '. Check your connection and reload.'));
 
@@ -283,6 +283,7 @@ function cleanView(v) {
     round: int(v.round, 0, 1e6) ?? 0,
     phase: ['play', 'vote', 'final', 'over'].includes(v.phase) ? v.phase : 'over',
     minutes: DURATIONS.includes(v.minutes) ? v.minutes : 8,
+    spyCount: v.spyCount === 2 ? 2 : 1,
     dealer: seatOr(v.dealer, -1),
     timeLeft: int(v.timeLeft, 0, 3600000) ?? 0,
     accused: Array.isArray(v.accused) ? v.accused.map(x => seatOr(x, -1)).filter(x => x >= 0) : [],
@@ -293,7 +294,7 @@ function cleanView(v) {
       winner: ['spy', 'agents', 'void'].includes(r.winner) ? r.winner : 'void',
       reason: String(r.reason ?? '').slice(0, 160),
       location: int(r.location, 0, LOCATIONS.length - 1) ?? -1,
-      spy: seatOr(r.spy, -1),
+      spies: (Array.isArray(r.spies) ? r.spies : [r.spy]).slice(0, 2).map(x => seatOr(x, -1)).filter(x => x >= 0),
       guess: int(r.guess, 0, LOCATIONS.length - 1) ?? -1,
     } : null,
     log: Array.isArray(v.log) ? v.log.slice(0, 8).map(x => String(x).slice(0, 160)) : [],
@@ -438,7 +439,7 @@ function renderWaiting() {
 }
 
 // Round avatar with an initial, a badge and a short status line.
-const SEAT_COLORS = ['#ff7a59', '#4f8cff', '#c77dff', '#ffb648', '#36c2d6', '#ff5c7a', '#9ccc65', '#f06292', '#4db6ac', '#d4a373'];
+const SEAT_COLORS = ['#ff7a59', '#4f8cff', '#c77dff', '#ffb648', '#36c2d6', '#ff5c7a', '#9ccc65', '#f06292', '#4db6ac', '#d4a373', '#7986cb', '#e6ee9c'];
 function avatar(name, i, { now = false, gone = false, badge = '', tag = '' } = {}) {
   const initial = esc((String(name).trim()[0] || '?').toUpperCase());
   return `<div class="av${now ? ' now' : ''}${gone ? ' gone' : ''}"><div class="face" style="--c:${SEAT_COLORS[i % SEAT_COLORS.length]}">${initial}` +
@@ -469,7 +470,8 @@ function renderGame() {
   if (!s) card = 'Waiting for the next round…';
   else if (s.joinedLate) card = 'You joined during this round. You get a card next round.';
   else if (!cardVisible) card = '<div class="seal">?</div><div><b>Hidden</b></div><div class="muted">Make sure nobody is looking, then show your card.</div>';
-  else if (s.spy) card = '<div class="muted">Your secret</div><div class="big">You are the SPY</div><div class="muted">Work out the location from the questions, without being found out.</div>';
+  else if (s.spy) card = '<div class="muted">Your secret</div><div class="big">You are ' + (v.spyCount > 1 ? 'a SPY' : 'the SPY') + '</div><div class="muted">' +
+    (v.spyCount > 1 ? 'There is one more spy, but you don\'t know who. ' : '') + 'Work out the location from the questions, without being found out.</div>';
   else card = '<div class="muted">Location</div><div class="big">' + esc(LOCATIONS[s.location].name) + '</div><div class="muted">Your role: ' + esc(s.role) + '</div>';
   if (s && cardVisible && !s.spy && !s.joinedLate) card = pictureSVG(LOCATIONS[s.location].name, 'pic card-pic') + card;
   setHTML('card', card);
@@ -499,14 +501,14 @@ function renderGame() {
   if (vote) {
     const total = v.players.filter((p, i) => !p.gone && i !== vote.target).length;
     $('voteText').innerHTML = '<b>' + esc(name(vote.accuser)) + '</b> accuses <b>' + esc(name(vote.target)) + '</b>. Is ' +
-      (vote.target === me ? 'you' : esc(v.players[vote.target].name)) + ' the spy? ' +
+      (vote.target === me ? 'you' : esc(v.players[vote.target].name)) + (v.spyCount > 1 ? ' a spy? ' : ' the spy? ') +
       '<span class="muted">(' + vote.voted.length + '/' + total + ' voted. Everyone must say yes)</span>';
     $('voteBtns').style.display = canVote ? '' : 'none';
   }
 
   // Status line
   $('msg').textContent = !connected ? 'The host disconnected. Waiting for them to come back…'
-    : err || (v.phase === 'play' ? name(v.dealer) + ' asked first. Keep asking each other questions!'
+    : err || (v.phase === 'play' ? (v.spyCount > 1 ? 'There are 2 spies this round. ' : '') + name(v.dealer) + ' asked first. Keep asking each other questions!'
     : v.phase === 'vote' ? 'Vote in progress.'
     : v.phase === 'final' ? (vote ? 'Final accusation: vote now.' : v.finalTurn === me ? 'Your turn: accuse someone or pass.' : name(v.finalTurn) + ' may accuse someone…')
     : '');
@@ -515,11 +517,11 @@ function renderGame() {
   const r = v.result;
   $('resultBox').style.display = v.phase === 'over' && r ? '' : 'none';
   if (v.phase === 'over' && r) {
-    const head = r.winner === 'spy' ? 'The spy wins!' : r.winner === 'agents' ? 'The agents win!' : 'Round cancelled';
+    const head = r.winner === 'spy' ? (r.spies.length > 1 ? 'The spies win!' : 'The spy wins!') : r.winner === 'agents' ? 'The agents win!' : 'Round cancelled';
     setHTML('resultBox', (LOCATIONS[r.location] ? pictureSVG(LOCATIONS[r.location].name, 'pic card-pic') : '') +
       '<div class="big">' + head + '</div><div>' + esc(r.reason) + '</div>' +
-      '<div class="muted">The location was <b>' + esc(LOCATIONS[r.location] ? LOCATIONS[r.location].name : '?') + '</b>. The spy was <b>' +
-      esc(r.spy >= 0 ? name(r.spy) : '?') + '</b>.</div>' + scoreTable(v, me));
+      '<div class="muted">The location was <b>' + esc(LOCATIONS[r.location] ? LOCATIONS[r.location].name : '?') + '</b>. ' + (r.spies.length > 1 ? 'The spies were' : 'The spy was') + ' <b>' +
+      esc(r.spies.length ? r.spies.map(name).join(' and ') : '?') + '</b>.</div>' + scoreTable(v, me));
   }
   $('nextBox').style.display = isHost && v.phase === 'over' ? '' : 'none';
   if (isHost && v.phase === 'over') {
@@ -564,5 +566,5 @@ function scoreTable(v, me) {
   const rows = v.players.map((p, i) => ({ i, p })).filter(x => !x.p.gone).sort((a, b) => b.p.score - a.p.score);
   return '<table><tr><th>Player</th><th>Points</th></tr>' +
     rows.map(x => '<tr' + (x.i === me ? ' class="me"' : '') + '><td>' + esc(x.i === me ? 'You' : x.p.name) + '</td><td>' + x.p.score + '</td></tr>').join('') + '</table>' +
-    '<div class="muted">Agents win: +1 each, +1 extra for whoever accused the spy. Spy wins: +2, or +4 for guessing the location.</div>';
+    '<div class="muted">Agents win: +1 each, +1 extra for whoever accused the spy. Spy wins: +2, or +4 for guessing the location. With 11 or 12 players there are 2 spies; catching either one wins for the agents.</div>';
 }
