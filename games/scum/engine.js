@@ -108,15 +108,21 @@ export function legalPlays(G, hand) {
     for (let k = 1; k <= by[r].length; k++)
       if (G.topCount === 0 || (k === G.topCount && +r >= G.topRank)) out.push(by[r].slice(0, k));
   }
+  // The 3♣ can be played on any pile, but never on an empty pile and never as your last card.
   const three = hand.find(is3C);
-  if (three) out.push([three]); // 3♣ can always be played, on anything
+  if (three && G.topCount > 0 && hand.length > 1) out.push([three]);
   return out;
 }
 
-function checkPlay(G, cs) {
+function checkPlay(G, cs, hand = []) {
   if (!cs.length) return 'Select at least one card';
   if (G.mustOpen && !cs.some(is3S)) return 'The opening play must include a 3♠';
-  if (cs.some(is3C)) return cs.length === 1 ? '' : 'The 3♣ must be played on its own';
+  if (cs.some(is3C)) {
+    if (cs.length !== 1) return 'The 3♣ must be played on its own';
+    if (!G.topCount) return "The 3♣ can't be played on an empty pile";
+    if (hand.length <= 1) return "The 3♣ can't be your last card";
+    return '';
+  }
   if (cs.some(c => c.r !== cs[0].r)) return 'All cards must have the same rank';
   if (G.topCount && cs.length !== G.topCount) return 'Play ' + G.topCount + ' card' + (G.topCount > 1 ? 's' : '');
   if (G.topCount && cs[0].r < G.topRank) return 'Play the same rank or higher';
@@ -142,7 +148,7 @@ export function act(G, i, kind, cards = []) {
     if (!h) return { ok: false, err: 'Card not in hand' };
     cs.push(h);
   }
-  const bad = checkPlay(G, cs);
+  const bad = checkPlay(G, cs, p.hand);
   if (bad) return { ok: false, err: bad };
   G.mustOpen = false;
   p.hand = p.hand.filter(h => !cs.includes(h));
@@ -227,13 +233,14 @@ const losersOf = G => G.losers || (G.loser >= 0 ? [G.loser] : []);
 export function botChoice(G, i) {
   const hand = G.players[i].hand;
   const three = hand.find(is3C), clubs = hand.filter(is3C).length;
-  if (three && hand.length <= clubs + 1) return { kind: 'play', cards: [three] };
+  const canThree = three && G.topCount > 0; // never on an empty pile
+  if (canThree && hand.length <= clubs + 1) return { kind: 'play', cards: [three] };
   const opts = legalPlays(G, hand).filter(o => !is3C(o[0])).sort((a, b) => a[0].r - b[0].r);
   // Never leave yourself with only 3♣s.
   const safe = opts.filter(o => !(clubs && hand.length - o.length <= clubs));
   if (safe.length) return { kind: 'play', cards: safe[0] };
-  if (three && (G.topCount === 0 || hand.length <= 5)) return { kind: 'play', cards: [three] };
-  if (G.topCount === 0) return { kind: 'play', cards: opts[0] || [hand[0]] };
+  if (canThree && hand.length <= 5) return { kind: 'play', cards: [three] };
+  if (G.topCount === 0) return { kind: 'play', cards: opts[0] || [hand.find(c => !is3C(c))] };
   return { kind: 'pass', cards: [] };
 }
 
