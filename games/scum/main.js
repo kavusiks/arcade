@@ -1,22 +1,25 @@
 // Scum UI and networking. The host runs the engine; players send moves and render what the host sends.
 // Sessions are kept in sessionStorage so a refresh rejoins the same game in the same tab.
-import { createGame, newRound, act, botChoice, view, RANKS, SUITS, TITLES } from './engine.js?v=1795907227';
+import { createGame, newRound, act, botChoice, view, RANKS, SUITS, titleOf, MIN_SEATS, MAX_PLAYERS } from './engine.js?v=1795914975';
 
 const $ = id => document.getElementById(id);
 let libs = null;
 function showErr(t) { $('err').textContent = t || ''; }
 // Load networking separately so the buttons still work (and show errors) if it fails.
-import('../../lib/lobby.js?v=1795907227')
+import('../../lib/lobby.js?v=1795914975')
   .then(m => { libs = m; if (!joinFromHash()) resume(); })
   .catch(e => showErr('Networking failed to load: ' + e.message + '. Check your connection and reload.'));
 
 const BOT_NAMES = ['Ada', 'Ben', 'Cy'];
 
 // ---------- helpers: everything from the network is untrusted ----------
-const cardKey = c => c.r + ',' + c.s;
+const cardKey = c => c.r + ',' + c.s + ',' + (c.d || 0); // d tells the two copies apart when two decks are used
 const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 const int = (x, lo, hi) => { const n = Number(x); return Number.isInteger(n) && n >= lo && n <= hi ? n : null; };
-const cleanCard = c => { const r = int(c && c.r, 0, 12), s = int(c && c.s, 0, 3); return r === null || s === null ? null : { r, s }; };
+const cleanCard = c => {
+  const r = int(c && c.r, 0, 12), s = int(c && c.s, 0, 3), d = c && c.d !== undefined ? int(c.d, 0, 1) : 0;
+  return r === null || s === null || d === null ? null : d ? { r, s, d } : { r, s };
+};
 const cleanCards = (a, max) => Array.isArray(a) ? a.slice(0, max).map(cleanCard).filter(Boolean) : [];
 const rate = new Map(); // flood protection: at most 10 messages per second per peer
 function tooFast(peer) {
@@ -171,10 +174,10 @@ function onMessage(m, from) {
   if (isHost) { if (!tooFast(from)) hostMessage(m, from); return; } // only players are rate-limited
   if (from !== hostId) return; // players only listen to the host
   switch (m.t) {
-    case 'lobby': lobbyNames = Array.isArray(m.names) ? m.names.slice(0, 4).map(x => String(x).slice(0, 30)) : []; break;
-    case 'you': { const s = int(m.seat, 0, 3); if (s !== null) seat = s; break; }
+    case 'lobby': lobbyNames = Array.isArray(m.names) ? m.names.slice(0, MAX_PLAYERS).map(x => String(x).slice(0, 30)) : []; break;
+    case 'you': { const s = int(m.seat, 0, MAX_PLAYERS - 1); if (s !== null) seat = s; break; }
     case 'state': { const v = cleanView(m.v); if (v) { V = v; err = ''; } break; }
-    case 'hand': myHand = cleanCards(m.hand, 52); break;
+    case 'hand': myHand = cleanCards(m.hand, 60); break;
     case 'error': err = String(m.err).slice(0, 100); break;
     case 'full': reset('That game is full.'); return;
     case 'busy': reset('A round is in progress. Try joining again when it ends.'); return;
@@ -188,7 +191,7 @@ function hostMessage(m, from) {
   if (m.t === 'sync' && key) {
     const name = String(m.name ?? '').slice(0, 20) || 'Player';
     if (!G) {
-      if (!roster.has(key) && roster.size >= 3) { lobby.send({ t: 'full' }, from); return; }
+      if (!roster.has(key) && roster.size >= MAX_PLAYERS - 1) { lobby.send({ t: 'full' }, from); return; }
       roster.set(key, { peerId: from, name });
       broadcastLobby(); render();
     } else {
@@ -209,7 +212,7 @@ function hostMessage(m, from) {
   } else if (m.t === 'move' && G && (m.kind === 'play' || m.kind === 'pass')) {
     const i = seatPeer.indexOf(from);
     if (i <= 0) return;
-    const r = act(G, i, m.kind, cleanCards(m.cards, 4));
+    const r = act(G, i, m.kind, cleanCards(m.cards, 8));
     if (!r.ok) lobby.send({ t: 'error', err: r.err }, from);
     else update();
   }
@@ -251,12 +254,12 @@ function toBot(i) {
 
 // ---------- host game flow ----------
 function startGame() {
-  const entries = [...roster.entries()].slice(0, 3);
+  const entries = [...roster.entries()].slice(0, MAX_PLAYERS - 1);
   const names = [myName, ...entries.map(e => e[1].name)];
   const bots = names.map(() => false);
   seatKey = [myKey, ...entries.map(e => e[0])];
   seatPeer = [null, ...entries.map(e => e[1].peerId)];
-  while (names.length < 4) {
+  while (names.length < MIN_SEATS) {
     names.push(BOT_NAMES[names.length - 1] + ' (bot)');
     bots.push(true); seatKey.push(null); seatPeer.push(null);
   }
@@ -291,22 +294,24 @@ function update() {
 }
 
 function cleanView(v) {
-  if (!v || !Array.isArray(v.players) || v.players.length !== 4) return null;
+  if (!v || !Array.isArray(v.players) || v.players.length < MIN_SEATS || v.players.length > MAX_PLAYERS) return null;
+  const n = v.players.length;
   return {
-    turn: int(v.turn, 0, 3) ?? 0,
+    turn: int(v.turn, 0, n - 1) ?? 0,
     roundOver: !!v.roundOver,
-    scores: Array.isArray(v.scores) ? v.scores.slice(0, 4).map(x => int(x, 0, 99999) ?? 0) : [0, 0, 0, 0],
-    ranking: Array.isArray(v.ranking) && v.ranking.length === 4 ? v.ranking.map(x => int(x, 0, 3) ?? 0) : null,
-    topCount: int(v.topCount, 0, 4) ?? 0,
-    pile: cleanCards(v.pile, 4),
+    decks: v.decks === 2 ? 2 : 1,
+    scores: Array.isArray(v.scores) ? v.scores.slice(0, n).map(x => int(x, 0, 99999) ?? 0) : v.players.map(() => 0),
+    ranking: Array.isArray(v.ranking) && v.ranking.length === n ? v.ranking.map(x => int(x, 0, n - 1) ?? 0) : null,
+    topCount: int(v.topCount, 0, 8) ?? 0,
+    pile: cleanCards(v.pile, 8),
     log: Array.isArray(v.log) ? v.log.slice(0, 8).map(x => String(x).slice(0, 120)) : [],
     players: v.players.map(p => ({
       name: String(p && p.name).slice(0, 30),
       bot: !!(p && p.bot),
       away: !!(p && p.away),
       lost: !!(p && p.lost),
-      count: int(p && p.count, 0, 52) ?? 0,
-      place: int(p && p.place, -1, 3) ?? -1,
+      count: int(p && p.count, 0, 60) ?? 0,
+      place: int(p && p.place, -1, MAX_PLAYERS - 1) ?? -1,
     })),
   };
 }
@@ -326,7 +331,7 @@ function toggleHand() {
 
 function sendMove(kind) {
   const hand = isHost ? G.players[0].hand : myHand;
-  const cards = kind === 'play' ? hand.filter(c => sel.has(cardKey(c))).map(c => ({ r: c.r, s: c.s })) : [];
+  const cards = kind === 'play' ? hand.filter(c => sel.has(cardKey(c))).map(c => (c.d ? { r: c.r, s: c.s, d: c.d } : { r: c.r, s: c.s })) : [];
   sel = new Set();
   if (isHost) {
     const r = act(G, 0, kind, cards);
@@ -378,9 +383,10 @@ function renderLobby() {
   $('pinShow').textContent = pin;
   renderInvite('qr', 'joinLink');
   const names = [myName + ' (host)', ...[...roster.values()].map(r => r.name)];
-  $('roster').innerHTML = '<div class="label">Players (' + names.length + '/4)</div><div class="avatars">' +
+  $('roster').innerHTML = '<div class="label">Players (' + names.length + '/' + MAX_PLAYERS + ')</div><div class="avatars">' +
     names.map((n, i) => avatar(n, i)).join('') + '</div>' +
-    (names.length < 4 ? '<div class="muted">Bots fill the empty seats when you start.</div>' : '');
+    '<div class="muted">' + (names.length < MIN_SEATS ? 'Bots fill the empty seats up to ' + MIN_SEATS + ' when you start. ' : '') +
+    (names.length > 8 ? 'With ' + names.length + ' players the game uses two decks.' : 'With 9 or more players the game uses two decks.') + '</div>';
 }
 
 async function copyLink() {
@@ -410,7 +416,7 @@ function cardHTML(c, clickable) {
 }
 
 // Round avatar with an initial, a badge and a short status line.
-const SEAT_COLORS = ['#ff7a59', '#4f8cff', '#c77dff', '#ffb648', '#36c2d6', '#ff5c7a', '#9ccc65', '#f06292'];
+const SEAT_COLORS = ['#ff7a59', '#4f8cff', '#c77dff', '#ffb648', '#36c2d6', '#ff5c7a', '#9ccc65', '#f06292', '#4db6ac', '#d4a373', '#7986cb', '#e6ee9c'];
 function avatar(name, i, { now = false, gone = false, badge = '', tag = '' } = {}) {
   const initial = esc((String(name).trim()[0] || '?').toUpperCase());
   return `<div class="av${now ? ' now' : ''}${gone ? ' gone' : ''}"><div class="face" style="--c:${SEAT_COLORS[i % SEAT_COLORS.length]}">${initial}` +
@@ -451,10 +457,11 @@ function renderScores(v, me) {
   const box = $('scores');
   if (!v.roundOver) { box.style.display = 'none'; return; }
   box.style.display = '';
-  const title = i => v.ranking ? TITLES[v.ranking.indexOf(i)] || '' : '';
+  const n = v.players.length;
+  const title = i => v.ranking ? titleOf(n, v.ranking.indexOf(i)) : '';
   const rows = v.players.map((p, i) => ({ i, name: i === me ? 'You' : p.name, score: v.scores[i] || 0 }))
     .sort((a, b) => b.score - a.score);
-  box.innerHTML = '<h2 style="margin:0">Scoreboard</h2><div class="muted">3, 2, 1 and 0 points per round</div><table>' +
+  box.innerHTML = '<h2 style="margin:0">Scoreboard</h2><div class="muted">' + (n - 1) + ' points for President, one less for each place below, 0 for Scum' + (v.decks > 1 ? '. Two decks this game.' : '') + '</div><table>' +
     '<tr><th>Player</th><th>This round</th><th>Points</th></tr>' +
     rows.map(r => '<tr' + (r.i === me ? ' class="me"' : '') + '><td>' + esc(r.name) + '</td><td>' + esc(title(r.i)) + '</td><td>' + r.score + '</td></tr>').join('') +
     '</table>';
