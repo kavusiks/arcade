@@ -1,12 +1,12 @@
 // Scum UI and networking. The host runs the engine; players send moves and render what the host sends.
 // Sessions are kept in sessionStorage so a refresh rejoins the same game in the same tab.
-import { createGame, newRound, act, botChoice, view, RANKS, SUITS, titleOf, MIN_SEATS, MAX_PLAYERS } from './engine.js?v=1795914975';
+import { createGame, newRound, act, botChoice, view, RANKS, SUITS, titleOf, MIN_SEATS, MAX_PLAYERS } from './engine.js?v=1795920786';
 
 const $ = id => document.getElementById(id);
 let libs = null;
 function showErr(t) { $('err').textContent = t || ''; }
 // Load networking separately so the buttons still work (and show errors) if it fails.
-import('../../lib/lobby.js?v=1795914975')
+import('../../lib/lobby.js?v=1795920786')
   .then(m => { libs = m; if (!joinFromHash()) resume(); })
   .catch(e => showErr('Networking failed to load: ' + e.message + '. Check your connection and reload.'));
 
@@ -310,6 +310,7 @@ function cleanView(v) {
       bot: !!(p && p.bot),
       away: !!(p && p.away),
       lost: !!(p && p.lost),
+      passed: !!(p && p.passed),
       count: int(p && p.count, 0, 60) ?? 0,
       place: int(p && p.place, -1, MAX_PLAYERS - 1) ?? -1,
     })),
@@ -430,7 +431,7 @@ function renderGame(v, hand, me) {
     now: !v.roundOver && i === v.turn,
     gone: p.place >= 0 || (p.lost && !v.roundOver),
     badge: p.place >= 0 || p.lost ? '' : p.count,
-    tag: p.away ? 'disconnected' : p.lost && !v.roundOver ? 'stuck with 3♣' : p.place >= 0 ? (p.place === 0 ? 'out first' : 'out #' + (p.place + 1)) : '',
+    tag: p.away ? 'disconnected' : p.lost && !v.roundOver ? 'stuck with 3♣' : p.place >= 0 ? (p.place === 0 ? 'out first' : 'out #' + (p.place + 1)) : p.passed ? 'passed' : '',
   })).join('');
   $('pile').innerHTML = v.pile.map(c => cardHTML(c, false)).join('') || '<span class="empty">Lead</span>';
   $('hand').innerHTML = handVisible

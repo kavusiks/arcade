@@ -33,7 +33,7 @@ export function createGame(names, bots) {
     players: names.map((name, i) => ({ name, bot: bots[i], hand: [], done: false })),
     scores: names.map(() => 0),
     round: 0, ranking: null, log: [],
-    pile: [], topRank: -1, topCount: 0, lastPlayer: -1, passes: 0,
+    pile: [], topRank: -1, topCount: 0, lastPlayer: -1, passes: 0, passed: [],
     runRank: -1, runCount: 0, // cards of the same rank stacked in a row this trick
     order: [], losers: [], turn: 0, roundOver: false, decks: decksFor(names.length),
   };
@@ -41,16 +41,19 @@ export function createGame(names, bots) {
 
 function exchange(G) {
   const n = G.ranking.length, P = G.ranking[0], VP = G.ranking[1], VS = G.ranking[n - 2], S = G.ranking[n - 1];
+  // The 3♣ never changes hands in the exchange: otherwise it would always end up with the President.
   const move = (from, to, n, best) => {
     sortHand(G.players[from].hand);
     const h = G.players[from].hand;
-    const g = best ? h.splice(-n, n) : h.splice(0, n);
+    const pool = h.filter(c => !is3C(c));
+    const g = best ? pool.slice(-n) : pool.slice(0, n);
+    G.players[from].hand = h.filter(c => !g.includes(c));
     G.players[to].hand.push(...g);
   };
-  move(S, P, 2, true);  move(VS, VP, 1, true);   // Scum and Vice-Scum give their best cards (3♣ counts as best)
+  move(S, P, 2, true);  move(VS, VP, 1, true);   // Scum and Vice-Scum give their best cards (not the 3♣)
   move(P, S, 2, false); move(VP, VS, 1, false);  // Presidents return their worst cards
   G.players.forEach(p => sortHand(p.hand));
-  log(G, 'Exchange: Scum gives 2 best cards to President, who returns 2 worst; Vice-Scum does the same with 1.');
+  log(G, 'Exchange: Scum gives 2 best cards to President, who returns 2 worst; Vice-Scum does the same with 1. The 3♣ is never exchanged.');
 }
 
 export function newRound(G) {
@@ -61,22 +64,36 @@ export function newRound(G) {
   G.players.forEach(p => { p.hand = []; p.done = false; });
   d.forEach((c, i) => G.players[i % G.players.length].hand.push(c));
   G.players.forEach(p => sortHand(p.hand));
-  Object.assign(G, { pile: [], topRank: -1, topCount: 0, lastPlayer: -1, passes: 0, runRank: -1, runCount: 0, order: [], losers: [], roundOver: false });
+  Object.assign(G, { pile: [], topRank: -1, topCount: 0, lastPlayer: -1, passes: 0, passed: [], runRank: -1, runCount: 0, order: [], losers: [], roundOver: false });
   G.round++;
   if (G.ranking) exchange(G);
-  // Whoever has the 3♠ starts. With two decks two players may have one: then one of them is picked at random.
-  const holders = G.players.map((p, i) => i).filter(i => G.players[i].hand.some(is3S));
-  G.turn = holders[Math.floor(Math.random() * holders.length)];
-  G.mustOpen = true;
   log(G, '--- Round ' + G.round + (G.decks > 1 ? ' (two decks)' : '') + ' ---');
-  log(G, G.players[G.turn].name + (holders.length > 1 ? ' was picked from the two 3♠ holders and starts.' : ' has the 3♠ and starts.') + ' The opening play must include a 3♠.');
+  const lastRanking = G.ranking;
+  if (lastRanking) {
+    // Later rounds: last round's Scum starts and can lead anything.
+    G.turn = lastRanking[lastRanking.length - 1];
+    G.mustOpen = false;
+    log(G, G.players[G.turn].name + ' was the Scum last round and starts.');
+  } else {
+    // First round: whoever has the 3♠ starts. With two decks two players may have one: one of them is picked at random.
+    const holders = G.players.map((p, i) => i).filter(i => G.players[i].hand.some(is3S));
+    G.turn = holders[Math.floor(Math.random() * holders.length)];
+    G.mustOpen = true;
+    log(G, G.players[G.turn].name + (holders.length > 1 ? ' was picked from the two 3♠ holders and starts.' : ' has the 3♠ and starts.') + ' The opening play must include a 3♠.');
+  }
 }
 
 const active = G => G.players.map((p, i) => i).filter(i => G.players[i].hand.length > 0);
+// A player who passes sits out until the pile is cleared, so turns skip them.
+const hasPassed = (G, i) => (G.passed || []).includes(i);
 function nextTurn(G, from) {
-  let i = from;
-  do { i = (i + 1) % G.players.length; } while (!G.players[i].hand.length);
-  return i;
+  const n = G.players.length;
+  for (let k = 1; k <= n; k++) {
+    const i = (from + k) % n;
+    if (G.players[i].hand.length && !hasPassed(G, i)) return i;
+  }
+  for (let k = 1; k <= n; k++) { const i = (from + k) % n; if (G.players[i].hand.length) return i; } // safety
+  return from;
 }
 
 export function legalPlays(G, hand) {
@@ -114,7 +131,8 @@ export function act(G, i, kind, cards = []) {
   if (kind === 'pass') {
     if (G.topCount === 0) return { ok: false, err: 'You must play when leading' };
     G.passes++;
-    log(G, p.name + ' passes');
+    G.passed = [...(G.passed || []), i];
+    log(G, p.name + ' passes and sits out until the pile is cleared');
     afterMove(G, i);
     return { ok: true };
   }
@@ -131,7 +149,7 @@ export function act(G, i, kind, cards = []) {
 
   if (is3C(cs[0])) {
     // 3♣: the pile is cleared at once and this player leads the next trick.
-    Object.assign(G, { pile: [], topRank: -1, topCount: 0, passes: 0, lastPlayer: -1, runRank: -1, runCount: 0 });
+    Object.assign(G, { pile: [], topRank: -1, topCount: 0, passes: 0, passed: [], lastPlayer: -1, runRank: -1, runCount: 0 });
     log(G, p.name + ' plays the 3♣ and clears the pile!');
     if (!p.hand.length) finishPlayer(G, i); // cannot normally happen (see penalty), kept for safety
     else stuck(G, i);                       // with two decks: the other 3♣ may be all that is left
@@ -147,7 +165,7 @@ export function act(G, i, kind, cards = []) {
   if (!p.hand.length) finishPlayer(G, i);
   else stuck(G, i);
   if (run >= 4) {
-    Object.assign(G, { pile: [], topRank: -1, topCount: 0, passes: 0, lastPlayer: -1, runRank: -1, runCount: 0 });
+    Object.assign(G, { pile: [], topRank: -1, topCount: 0, passes: 0, passed: [], lastPlayer: -1, runRank: -1, runCount: 0 });
     log(G, (run > 4 ? run : 'Four') + ' ' + RANKS[r] + 's! ' + p.name + ' clears the pile and leads.');
     if (!endIfDone(G)) G.turn = G.players[i].hand.length ? i : nextTurn(G, i);
     return { ok: true };
@@ -189,11 +207,12 @@ function endIfDone(G) {
 
 function afterMove(G, i) {
   if (endIfDone(G)) return;
-  const need = active(G).filter(k => k !== G.lastPlayer).length;
-  if (G.lastPlayer >= 0 && G.passes >= need) {
+  // The trick is taken when everyone else still holding cards has passed.
+  const others = active(G).filter(k => k !== G.lastPlayer);
+  if (G.lastPlayer >= 0 && others.every(k => hasPassed(G, k))) {
     log(G, 'Trick taken by ' + G.players[G.lastPlayer].name + '.');
     const lp = G.lastPlayer;
-    Object.assign(G, { pile: [], topRank: -1, topCount: 0, passes: 0, lastPlayer: -1, runRank: -1, runCount: 0 });
+    Object.assign(G, { pile: [], topRank: -1, topCount: 0, passes: 0, passed: [], lastPlayer: -1, runRank: -1, runCount: 0 });
     G.turn = G.players[lp].hand.length ? lp : nextTurn(G, lp);
   } else {
     G.turn = nextTurn(G, i);
@@ -231,7 +250,7 @@ export function view(G) {
     pile: G.pile, topCount: G.topCount,
     players: G.players.map((p, i) => ({
       name: p.name, bot: p.bot, count: p.hand.length,
-      place: placeOf(i), lost: losersOf(G).includes(i),
+      place: placeOf(i), lost: losersOf(G).includes(i), passed: !G.roundOver && hasPassed(G, i),
     })),
   };
 }
